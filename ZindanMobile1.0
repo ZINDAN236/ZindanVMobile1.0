@@ -1,0 +1,207 @@
+-- ZindanHub Mobile Full v1.1
+
+-- Services
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local LocalPlayer = Players.LocalPlayer
+
+-- Variables
+local GUIVisible = false
+local ESPEnabled = true
+local SpeedEnabled = false
+local NoClipEnabled = false
+local TPDistance = 10
+local ESPColors = {Secret = Color3.fromRGB(0,0,0), OGSecret = Color3.fromRGB(255,215,0)}
+
+-- =====================
+-- Main GUI
+-- =====================
+local ScreenGui = Instance.new("ScreenGui", LocalPlayer:WaitForChild("PlayerGui"))
+ScreenGui.Name = "ZindanHub"
+
+local MainFrame = Instance.new("Frame")
+MainFrame.Size = UDim2.new(0, 400, 0, 500)
+MainFrame.Position = UDim2.new(0.5,0,-0.5,0)
+MainFrame.AnchorPoint = Vector2.new(0.5,0.5)
+MainFrame.BackgroundColor3 = Color3.fromRGB(30,30,30)
+MainFrame.BackgroundTransparency = 0.15
+MainFrame.BorderSizePixel = 0
+MainFrame.Active = true
+MainFrame.Draggable = true
+MainFrame.Parent = ScreenGui
+
+local Title = Instance.new("TextLabel")
+Title.Size = UDim2.new(1,0,0,40)
+Title.BackgroundTransparency = 1
+Title.Text = "ZindanHub Mobile"
+Title.Font = Enum.Font.GothamBold
+Title.TextSize = 24
+Title.TextColor3 = Color3.fromRGB(255,255,255)
+Title.Parent = MainFrame
+
+-- =====================
+-- Draggable Button Generator
+-- =====================
+local function CreateDraggableButton(text, position, callback)
+    local btn = Instance.new("TextButton")
+    btn.Size = UDim2.new(0,60,0,60)
+    btn.Position = position
+    btn.AnchorPoint = Vector2.new(0,0)
+    btn.BackgroundColor3 = Color3.fromRGB(255,0,0)
+    btn.Text = text
+    btn.TextColor3 = Color3.fromRGB(255,255,255)
+    btn.Font = Enum.Font.GothamBold
+    btn.TextSize = 24
+    btn.Parent = ScreenGui
+
+    -- Dragging
+    local dragging = false
+    local dragInput, startPos, startPosBtn
+
+    btn.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.Touch then
+            dragging = true
+            startPos = input.Position
+            startPosBtn = btn.Position
+            input.Changed:Connect(function()
+                if input.UserInputState == Enum.UserInputState.End then
+                    dragging = false
+                end
+            end)
+        end
+    end)
+
+    btn.InputChanged:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.Touch then
+            dragInput = input
+        end
+    end)
+
+    game:GetService("UserInputService").InputChanged:Connect(function(input)
+        if dragging and input == dragInput then
+            local delta = input.Position - startPos
+            btn.Position = UDim2.new(startPosBtn.X.Scale, startPosBtn.X.Offset + delta.X,
+                                     startPosBtn.Y.Scale, startPosBtn.Y.Offset + delta.Y)
+        end
+    end)
+
+    btn.MouseButton1Click:Connect(callback)
+    return btn
+end
+
+-- =====================
+-- Toggle GUI
+-- =====================
+CreateDraggableButton("Z", UDim2.new(0,20,0,20), function()
+    GUIVisible = not GUIVisible
+    local goal = {Position = GUIVisible and UDim2.new(0.5,0,0.5,0) or UDim2.new(0.5,0,-0.5,0)}
+    TweenService:Create(MainFrame, TweenInfo.new(0.5), goal):Play()
+end)
+
+-- =====================
+-- Teleport Forward/Backward
+-- =====================
+CreateDraggableButton("→", UDim2.new(0,100,0,20), function()
+    local hrp = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+    if hrp then hrp.CFrame = hrp.CFrame + hrp.CFrame.LookVector * TPDistance end
+end)
+
+CreateDraggableButton("←", UDim2.new(0,180,0,20), function()
+    local hrp = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+    if hrp then hrp.CFrame = hrp.CFrame - hrp.CFrame.LookVector * TPDistance end
+end)
+
+-- =====================
+-- Toggle Features Buttons
+-- =====================
+CreateDraggableButton("ESP", UDim2.new(0,20,0,100), function() ESPEnabled = not ESPEnabled end)
+CreateDraggableButton("Speed", UDim2.new(0,100,0,100), function() SpeedEnabled = not SpeedEnabled end)
+CreateDraggableButton("NoClip", UDim2.new(0,180,0,100), function() NoClipEnabled = not NoClipEnabled end)
+
+-- =====================
+-- Item Spawner Example
+-- =====================
+CreateDraggableButton("Spawn", UDim2.new(0,20,0,180), function()
+    local hrp = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+    local item = game.ReplicatedStorage:FindFirstChild("RedCarpet")
+    if hrp and item then
+        local clone = item:Clone()
+        clone.Position = hrp.Position + hrp.CFrame.LookVector*5 + Vector3.new(0,5,0)
+        clone.Parent = workspace
+    end
+end)
+
+-- =====================
+-- Teleport Secret & OGSecret
+-- =====================
+CreateDraggableButton("TP Secret", UDim2.new(0,100,0,180), function()
+    local hrp = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+    if hrp then
+        for _, obj in pairs(workspace:GetDescendants()) do
+            if obj.Name == "Secret" and obj:IsA("BasePart") then
+                hrp.CFrame = obj.CFrame + Vector3.new(0,3,0)
+                break
+            end
+        end
+    end
+end)
+
+CreateDraggableButton("TP OG", UDim2.new(0,180,0,180), function()
+    local hrp = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+    if hrp then
+        for _, obj in pairs(workspace:GetDescendants()) do
+            if obj.Name == "OGSecret" and obj:IsA("BasePart") then
+                hrp.CFrame = obj.CFrame + Vector3.new(0,3,0)
+                break
+            end
+        end
+    end
+end)
+
+-- =====================
+-- Render Loop
+-- =====================
+RunService.RenderStepped:Connect(function()
+    -- ESP
+    if ESPEnabled then
+        for name,color in pairs(ESPColors) do
+            for _, obj in pairs(workspace:GetDescendants()) do
+                if obj.Name == name and obj:IsA("BasePart") then
+                    if not obj:FindFirstChild("ESP") then
+                        local box = Instance.new("BoxHandleAdornment")
+                        box.Adornee = obj
+                        box.Color = color
+                        box.Size = obj.Size
+                        box.Transparency = 0.4
+                        box.AlwaysOnTop = true
+                        box.Name = "ESP"
+                        box.Parent = obj
+                    end
+                end
+            end
+        end
+    else
+        for _, obj in pairs(workspace:GetDescendants()) do
+            if obj:FindFirstChild("ESP") then obj.ESP:Destroy() end
+        end
+    end
+
+    -- Speed
+    if SpeedEnabled and LocalPlayer.Character then
+        LocalPlayer.Character.Humanoid.WalkSpeed = 50
+    elseif LocalPlayer.Character then
+        LocalPlayer.Character.Humanoid.WalkSpeed = 16
+    end
+
+    -- NoClip
+    if LocalPlayer.Character then
+        for _, part in pairs(LocalPlayer.Character:GetDescendants()) do
+            if part:IsA("BasePart") then
+                part.CanCollide = not NoClipEnabled
+            end
+        end
+    end
+end)
+
+print("ZindanHub Mobile Full v1.1 Loaded ✅")
